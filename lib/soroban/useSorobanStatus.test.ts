@@ -88,4 +88,22 @@ describe("useSorobanStatus", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("clears the error when a later probe succeeds", () => {
+    healthMock.mockReturnValue({
+      connected: true,
+      error: "boom",
+      lastEventTimestamp: null,
+    });
+    const { result, rerender } = renderHook(() => useSorobanStatus());
+    expect(result.current.status).toBe("error");
+
+    healthMock.mockReturnValue({
+      connected: true,
+      error: null,
+      lastEventTimestamp: null,
+    });
+    rerender();
+    expect(result.current.status).toBe("connected");
+  });
 });

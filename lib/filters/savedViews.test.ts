@@ -11,19 +11,6 @@ import {
 
 const KEY = "synapse-transactions-saved-views";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  SAVED_VIEW_FILTER_FIELDS,
-  SAVED_VIEWS_SCHEMA_VERSION,
-  sanitizeFilters,
-  migrateSavedViews,
-  getSavedViews,
-  storeSavedViews,
-  createSavedViewId,
-} from "./savedViews";
-
-const KEY = "synapse-transactions-saved-views";
-
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
@@ -32,18 +19,11 @@ afterEach(() => {
 
 describe("SAVED_VIEW_FILTER_FIELDS", () => {
   it("lists the supported filter fields in order", () => {
-    expect(SAVED_VIEW_FILTER_FIELDS).toEqual([
-      "status",
-      "dateFrom",
-      "dateTo",
-      "search",
-    ]);
+    expect(SAVED_VIEW_FILTER_FIELDS).toEqual(["status", "dateFrom", "dateTo", "search"]);
   });
 
   it("contains no duplicate entries", () => {
-    expect(new Set(SAVED_VIEW_FILTER_FIELDS).size).toBe(
-      SAVED_VIEW_FILTER_FIELDS.length,
-    );
+    expect(new Set(SAVED_VIEW_FILTER_FIELDS).size).toBe(SAVED_VIEW_FILTER_FIELDS.length);
   });
 
   it("contains only non-empty strings", () => {
@@ -68,9 +48,7 @@ describe("SAVED_VIEWS_SCHEMA_VERSION", () => {
     storeSavedViews([{ id: "a", name: "A", filters: { status: "failed" } }]);
     const stored = JSON.parse(localStorage.getItem(KEY) as string);
     expect(stored.version).toBe(SAVED_VIEWS_SCHEMA_VERSION);
-    expect(getSavedViews()).toEqual([
-      { id: "a", name: "A", filters: { status: "failed" } },
-    ]);
+    expect(getSavedViews()).toEqual([{ id: "a", name: "A", filters: { status: "failed" } }]);
   });
 
   it("drops unknown filter fields and invalid views on migration", () => {
@@ -152,39 +130,35 @@ describe("migrateSavedViews", () => {
     ]);
   });
 });
-    });
-    expect(result).toEqual([{ id: "a", name: "A", filters: { status: "ok" } }]);
-  });
 
-  it("defaults missing filters to an empty object", () => {
-    expect(migrateSavedViews({ views: [{ id: "a", name: "A" }] })).toEqual([
-      { id: "a", name: "A", filters: {} },
-    ]);
-  });
+it("defaults missing filters to an empty object", () => {
+  expect(migrateSavedViews({ views: [{ id: "a", name: "A" }] })).toEqual([
+    { id: "a", name: "A", filters: {} },
+  ]);
+});
 
-  it("filters out malformed views", () => {
-    const result = migrateSavedViews({
-      views: [null, "x", { id: 1, name: "A" }, { id: "a" }, { id: "b", name: "B" }],
-    });
-    expect(result).toEqual([{ id: "b", name: "B", filters: {} }]);
+it("filters out malformed views", () => {
+  const result = migrateSavedViews({
+    views: [null, "x", { id: 1, name: "A" }, { id: "a" }, { id: "b", name: "B" }],
   });
+  expect(result).toEqual([{ id: "b", name: "B", filters: {} }]);
+});
 
-  it("migrates payloads regardless of version", () => {
-    const views = [{ id: "a", name: "A", filters: {} }];
-    expect(migrateSavedViews({ version: 999, views })).toEqual(views);
-  });
+it("migrates payloads regardless of version", () => {
+  const views = [{ id: "a", name: "A", filters: {} }];
+  expect(migrateSavedViews({ version: 999, views })).toEqual(views);
+});
 
-  it("returns an empty array for non-object payloads", () => {
-    expect(migrateSavedViews(null)).toEqual([]);
-    expect(migrateSavedViews(undefined)).toEqual([]);
-    expect(migrateSavedViews("x")).toEqual([]);
-    expect(migrateSavedViews(5)).toEqual([]);
-  });
+it("returns an empty array for non-object payloads", () => {
+  expect(migrateSavedViews(null)).toEqual([]);
+  expect(migrateSavedViews(undefined)).toEqual([]);
+  expect(migrateSavedViews("x")).toEqual([]);
+  expect(migrateSavedViews(5)).toEqual([]);
+});
 
-  it("returns an empty array when views is not an array", () => {
-    expect(migrateSavedViews({ views: "nope" })).toEqual([]);
-    expect(migrateSavedViews({})).toEqual([]);
-  });
+it("returns an empty array when views is not an array", () => {
+  expect(migrateSavedViews({ views: "nope" })).toEqual([]);
+  expect(migrateSavedViews({})).toEqual([]);
 });
 
 describe("getSavedViews", () => {
@@ -206,7 +180,7 @@ describe("getSavedViews", () => {
   it("drops unknown filter fields from stored views", () => {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ version: 0, views: [{ id: "a", name: "A", filters: { old: "x" } }] }),
+      JSON.stringify({ version: 0, views: [{ id: "a", name: "A", filters: { old: "x" } }] })
     );
     expect(getSavedViews()).toEqual([{ id: "a", name: "A", filters: {} }]);
   });
@@ -234,9 +208,7 @@ describe("storeSavedViews", () => {
   });
 
   it("drops unknown filter fields", () => {
-    storeSavedViews([
-      { id: "a", name: "A", filters: { search: "x", bogus: "y" } as never },
-    ]);
+    storeSavedViews([{ id: "a", name: "A", filters: { search: "x", bogus: "y" } as never }]);
     expect(JSON.parse(localStorage.getItem(KEY)!).views[0].filters).toEqual({ search: "x" });
   });
 
@@ -249,6 +221,26 @@ describe("storeSavedViews", () => {
     const views = [{ id: "a", name: "A", filters: { dateFrom: "2026-01-01" } }];
     storeSavedViews(views);
     expect(getSavedViews()).toEqual(views);
+  });
+
+  it("treats names that differ only by case as distinct views", () => {
+    storeSavedViews([
+      { id: "a", name: "My View", filters: {} },
+      { id: "b", name: "my view", filters: {} },
+    ]);
+    expect(
+      getSavedViews()
+        .map((v) => v.name)
+        .sort()
+    ).toEqual(["My View", "my view"]);
+  });
+
+  it("collapses exact duplicate names (last write wins)", () => {
+    storeSavedViews([
+      { id: "a", name: "My View", filters: { status: "ok" } },
+      { id: "b", name: "My View", filters: { status: "failed" } },
+    ]);
+    expect(getSavedViews()).toEqual([{ id: "b", name: "My View", filters: { status: "failed" } }]);
   });
 
   it("swallows storage errors", () => {
@@ -283,5 +275,4 @@ describe("createSavedViewId", () => {
     const ids = new Set(Array.from({ length: 50 }, createSavedViewId));
     expect(ids.size).toBe(50);
   });
-});
 });

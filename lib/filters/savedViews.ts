@@ -12,12 +12,7 @@ export const SAVED_VIEWS_SCHEMA_VERSION = 1;
  * filters supported by TransactionsTab. Fields that no longer exist are
  * dropped during migration rather than breaking the whole view.
  */
-export const SAVED_VIEW_FILTER_FIELDS = [
-  "status",
-  "dateFrom",
-  "dateTo",
-  "search",
-] as const;
+export const SAVED_VIEW_FILTER_FIELDS = ["status", "dateFrom", "dateTo", "search"] as const;
 
 export type SavedViewFilterField = (typeof SAVED_VIEW_FILTER_FIELDS)[number];
 
@@ -77,9 +72,7 @@ export function migrateSavedViews(payload: unknown): SavedView[] {
   if (!payload || typeof payload !== "object") return [];
   const raw = payload as Record<string, unknown>;
   const views = Array.isArray(raw.views) ? raw.views : [];
-  return views
-    .map(sanitizeView)
-    .filter((view): view is SavedView => view !== undefined);
+  return views.map(sanitizeView).filter((view): view is SavedView => view !== undefined);
 }
 
 export function getSavedViews(): SavedView[] {
@@ -96,25 +89,25 @@ export function getSavedViews(): SavedView[] {
 export function storeSavedViews(views: SavedView[]): void {
   if (typeof window === "undefined") return;
   try {
-    const payload: PersistedSavedViews = {
-      version: SAVED_VIEWS_SCHEMA_VERSION,
-      views: views.flatMap((view) => {
-        const name = savedViewNameSchema.safeParse(view.name);
-        if (!name.success) return [];
-        return [{
+    const byName = new Map<string, SavedView>();
+    for (const view of views) {
+      const name = savedViewNameSchema.safeParse(view.name);
+      if (!name.success) continue;
+      byName.set(name.data, {
         id: view.id,
         name: name.data,
         filters: sanitizeFilters(view.filters),
-        }];
-      }),
+      });
+    }
+    const payload: PersistedSavedViews = {
+      version: SAVED_VIEWS_SCHEMA_VERSION,
+      views: Array.from(byName.values()),
     };
     localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(payload));
   } catch {}
 }
 
 export function createSavedViewId(): string {
-  return `view-${Date.now().toString(36)}-${Math.random()
-    .toString(36)
-    .slice(2, 8)}`;
+  return `view-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 import { savedViewNameSchema } from "@/lib/validation/schemas";
